@@ -1,0 +1,13 @@
+{
+	"type": "module",
+	"scripts": {
+		"dev": "ts-node index.ts"
+	},
+	"dependencies": {
+		"mqtt": "^5.15.0"
+	},
+	"devDependencies": {
+		"@types/node": "^25.3.3",
+		"ts-node": "^10.9.2"
+	}
+}
