@@ -1,0 +1,5 @@
+[tools]
+node = "latest"
+pnpm = "latest"
+protoc = "latest"
+uv = "latest"
