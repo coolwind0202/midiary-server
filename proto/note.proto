@@ -1,0 +1,12 @@
+syntax = "proto3";
+
+package midi;
+
+import "google/protobuf/timestamp.proto";
+
+
+message NoteMessage {
+  google.protobuf.Timestamp timestamp = 1;
+  uint32 note     = 2;
+  uint32 velocity = 3; 
+}
