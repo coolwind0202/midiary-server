@@ -1,0 +1,11 @@
+version: '3.8'
+
+services:
+  mqtt_broker:
+    image: docker.io/library/eclipse-mosquitto:latest
+    ports:
+      - "1883:1883"
+      - "8081:8081"
+      - "8082:8082"
+    volumes:
+      - ./mqtt:/mosquitto/config
