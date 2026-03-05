@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+#MISE description="Generate proto code"
+
+protoc --proto_path proto \
+  --python_out transceivers/python/gen \
+  --pyi_out transceivers/python/gen \
+  note.proto
+
+PATH=$PATH:web/node_modules/.bin
+
+protoc --proto_path proto \
+  --es_out web/src/gen \
+  --es_opt target=ts \
+  note.proto
