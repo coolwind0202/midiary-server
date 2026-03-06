@@ -9,6 +9,8 @@ const appRouter = router({
       const users = await db.user.findMany();
       return users;
     }),*/
+
+
 });
 
 
