@@ -5,13 +5,34 @@ import paho.mqtt.publish as publish
 
 from gen import note_pb2
 
+from collections.abc import Callable
+from dataclasses import dataclass
+
+@dataclass
+class Note:
+    velocity: int
+    started_at: datetime.datetime
+
 class Keyboard:
-    def __init__(self):
-        self.relation = { i: False for i in range(21, 109) }
+    def __init__(self, on_note_finish: Callable[[int, int], None]):
+        self.relation: dict[int, Note | None] = { i: None for i in range(21, 109) }
+        self.on_note_finish = on_note_finish
 
-    def change(self, note_number: int, is_on: bool):
-        self.relation[note_number] = is_on
+    def change(self, note_number: int, velocity: int):
+        is_already_on = self.relation[note_number] is not None
+        is_changing_to_off = velocity == 0        
 
+        started_now = not is_already_on and not is_changing_to_off
+        finished_now = is_already_on and is_changing_to_off
+
+        print(note_number, velocity, started_now, finished_now)
+
+        if finished_now:
+            self.on_note_finish(note_number, self.relation[note_number])
+            self.relation[note_number] = None
+        if started_now:
+            self.relation[note_number] = Note(velocity, datetime.datetime.now(datetime.timezone.utc))
+        
     def __str__(self):
         ret = ""
         for key in self.relation:            
@@ -24,7 +45,16 @@ def main():
     mqtt_hostname = os.getenv("MQTT_HOSTNAME", "localhost")
     device_id = "my-device"
 
-    keyboard = Keyboard()
+    def on_note_finish(note_number: int, note: Note):
+        msg = note_pb2.NoteMessage(
+            note=note_number, 
+            velocity=note.velocity, 
+            started_at=note.started_at,
+            ended_at=datetime.datetime.now(datetime.timezone.utc)
+        )
+        publish.single(f"v1/devices/{device_id}", msg.SerializeToString(), hostname=mqtt_hostname)
+
+    keyboard = Keyboard(on_note_finish=on_note_finish)
 
     while True:
         status = int.from_bytes(midi_device.read(1), "big")
@@ -48,11 +78,7 @@ def main():
         note_number = int.from_bytes(midi_device.read(1), "big")
         velocity = int.from_bytes(midi_device.read(1), "big")
 
-        keyboard.change(note_number, velocity != 0)
-        print(keyboard)
-
-        msg = note_pb2.NoteMessage(note=note_number, velocity=velocity, timestamp=datetime.datetime.now())
-        publish.single(f"v1/devices/{device_id}", msg.SerializeToString(), hostname=mqtt_hostname)
-
+        keyboard.change(note_number, velocity)
+       
 if __name__ == "__main__":
     main()
