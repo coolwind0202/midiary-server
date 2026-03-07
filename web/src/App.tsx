@@ -16,6 +16,8 @@ function timestampToSecond(timestamp: Timestamp) {
   return Number(timestamp.seconds) + timestamp.nanos * 1e-9;
 }
 
+const NOTES_MAX_LENGTH = 200;
+
 function App() {
   const [notes, setNotes] = useState<NoteMessage[]>([]);
   const [scale, setScale] = useState<number>(5);
@@ -34,7 +36,12 @@ function App() {
     client.on("message", (_, payload) => {
       const newNote = fromBinary(NoteMessageSchema, payload);
       if (!(newNote.startedAt && newNote.endedAt)) return;
-      setNotes((currentNotes) => [...currentNotes, newNote]);
+
+      setNotes((currentNotes) => {
+        if (currentNotes.length < NOTES_MAX_LENGTH) return [...currentNotes, newNote];
+
+        return [...currentNotes.slice(1, NOTES_MAX_LENGTH), newNote];
+      });
     });
 
     return () => {
