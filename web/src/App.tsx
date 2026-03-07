@@ -5,6 +5,8 @@ import { NoteMessageSchema, type NoteMessage } from "./gen/note_pb";
 import { fromBinary } from "@bufbuild/protobuf";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { Layer, Rect, Stage } from "react-konva";
+import { timestampToSecond } from "./timestamp";
+import { dummyPhrases, findMatch, type Phrase } from "./phrase";
 
 function generateKeyFromTimestamp(timestamp: Timestamp) {
   return `${timestamp.seconds}:${timestamp.nanos}`
@@ -12,14 +14,15 @@ function generateKeyFromTimestamp(timestamp: Timestamp) {
 
 const firstTime = Date.now();
 
-function timestampToSecond(timestamp: Timestamp) {
-  return Number(timestamp.seconds) + timestamp.nanos * 1e-9;
+const NOTES_MAX_LENGTH = 30;
+
+type NoteWithMatches = {
+  note: NoteMessage,
+  matches: Map<Phrase, ReturnType<typeof findMatch>>
 }
 
-const NOTES_MAX_LENGTH = 200;
-
 function App() {
-  const [notes, setNotes] = useState<NoteMessage[]>([]);
+  const [notesWithMatches, setNotesWithMatches] = useState<NoteWithMatches[]>([]);
   const [scale, setScale] = useState<number>(5);
   const [baseX, setBaseX] = useState(firstTime / 1000);
   const [userOffsetX, setUserOffsetX] = useState(0);
@@ -37,10 +40,24 @@ function App() {
       const newNote = fromBinary(NoteMessageSchema, payload);
       if (!(newNote.startedAt && newNote.endedAt)) return;
 
-      setNotes((currentNotes) => {
-        if (currentNotes.length < NOTES_MAX_LENGTH) return [...currentNotes, newNote];
+      setNotesWithMatches((currentNotesWithMatches) => {
+        // Emulate queue algorithm to behave the notesWithMatches state like a queue.
+        const isPushable = currentNotesWithMatches.length < NOTES_MAX_LENGTH;
+        const slicedCurrentNotesWithMatches = isPushable
+          ? currentNotesWithMatches
+          : currentNotesWithMatches.slice(1, NOTES_MAX_LENGTH)
+          
+        const slicedCurrentNotes = slicedCurrentNotesWithMatches.map(noteWithMatch => noteWithMatch.note);
+        const newNotes = [...slicedCurrentNotes, newNote];
+        const matches = new Map(dummyPhrases.map(phrase => [phrase, findMatch(newNotes, phrase)]));
 
-        return [...currentNotes.slice(1, NOTES_MAX_LENGTH), newNote];
+        const newNoteWithMatches: NoteWithMatches = {
+          note: newNote,
+          matches
+        };
+        
+        const newNotesWithMatches = [...slicedCurrentNotesWithMatches, newNoteWithMatches];
+        return newNotesWithMatches
       });
     });
 
@@ -66,7 +83,9 @@ function App() {
     <div>
       <Stage width={window.innerWidth} height={window.innerHeight}> 
         <Layer scaleX={Math.exp(scale)} offsetX={baseX + userOffsetX}>
-          {notes.map(note => {
+          {notesWithMatches.map(noteWithMatches => {
+            const note = noteWithMatches.note;
+
             if (!(note.startedAt && note.endedAt)) return null;
 
             return (
@@ -76,11 +95,10 @@ function App() {
                 width={timestampToSecond(note.endedAt) - timestampToSecond(note.startedAt)}
                 y={note.note * 5}
                 height={5}
-                fill={`rgb(${note.velocity},0,0)`}
+                fill={noteWithMatches.matches.values().next().value ? `rgb(0, 255, 0)` : `rgb(${note.velocity},0,0)`}
               />
             )
-          }
-          )}
+          })}
         </Layer>
       </Stage>
       <input type="range" min={-100} max={100} value={scale} onChange={e => setScale(e.currentTarget.valueAsNumber)} />
