@@ -54,7 +54,9 @@ function distance(note1: NoteMessage, note2: NoteMessage) {
   return `${dt}:${dk}`;
 }
 
-export function findMatch(notes: NoteMessage[], phrase: Phrase) {
+export type Match = NoteMessage[];
+
+export function findMatch(notes: NoteMessage[], phrase: Phrase): Match | null {
   if (notes.length == 0) return null; 
   
   const noteOfDistance = new Map<string, NoteMessage>();
@@ -77,7 +79,6 @@ export function findMatch(notes: NoteMessage[], phrase: Phrase) {
     }
     result.push(matchedNote);
   }
-  console.log(result)
   return result;
 }
     
