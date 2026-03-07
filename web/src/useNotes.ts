@@ -3,6 +3,7 @@ import type { NoteMessage } from "./gen/note_pb";
 import { findMatch } from "./phrase";
 import type { Match, Phrase } from "./phrase";
 import { produce } from "immer";
+import { timestampToSecond } from "./timestamp";
 
 export function useNotes(capacity: number, phrases: Phrase[]) {
   const [notes, setNotes] = useState<NoteMessage[]>([]);
@@ -17,7 +18,7 @@ export function useNotes(capacity: number, phrases: Phrase[]) {
   function addNote(note: NoteMessage) {
     const isPushable = notes.length < capacity;
     const slicedNotes = isPushable ? notes : notes.slice(1, capacity);
-    const newNotes = [...slicedNotes, note];
+    const newNotes = [...slicedNotes, note].sort((a, b) => timestampToSecond(a.startedAt!) - timestampToSecond(b.startedAt!));
     setNotes(newNotes);
 
     setPhrasesWithMatches(produce(draft => {
