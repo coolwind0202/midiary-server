@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { NoteMessageSchema } from "./gen/note_pb";
 import { fromBinary } from "@bufbuild/protobuf";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
-import { Layer, Line, Rect, Stage, Text } from "react-konva";
+import { Layer, Rect, Stage, Text } from "react-konva";
 import { timestampToSecond } from "./timestamp";
 import { dummyPhrases } from "./phrase";
 import { useNotes } from "./useNotes";
